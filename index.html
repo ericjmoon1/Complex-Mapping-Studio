@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Complex Mapping Studio</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/14.8.1/math.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #050713;
+      --panel: rgba(13, 19, 42, 0.91);
+      --panel2: rgba(255, 255, 255, 0.065);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f5f7ff;
+      --muted: #9aa6c8;
+      --accent: #70e2ff;
+      --accent2: #ff5bdd;
+      --warn: #ffd166;
+      --bad: #ff6f7d;
+      --good: #69ffba;
+      --shadow: 0 28px 100px rgba(0, 0, 0, 0.47);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 17% 8%, rgba(112, 226, 255, 0.23), transparent 28%),
+        radial-gradient(circle at 83% 10%, rgba(255, 91, 221, 0.18), transparent 27%),
+        radial-gradient(circle at 45% 96%, rgba(108, 255, 178, 0.11), transparent 34%),
+        linear-gradient(135deg, #050713, #080a18 48%, #03040d);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .sidebar {
+      height: calc(100vh - 36px);
+      overflow: auto;
+      padding: 18px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(20, 28, 62, 0.96), rgba(8, 12, 29, 0.95)),
+        var(--panel);
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      width: 52px;
+      height: 52px;
+      flex: 0 0 auto;
+      border-radius: 17px;
+      background:
+        conic-gradient(from 0deg, #ff355f, #ffd642, #45ff7b, #3fd9ff, #5955ff, #ff4dff, #ff355f);
+      box-shadow: 0 0 42px rgba(112, 226, 255, 0.30);
+      position: relative;
+    }
+
+    .logo::after {
+      content: "ℂ";
+      position: absolute;
+      inset: 5px;
+      display: grid;
+      place-items: center;
+      background: rgba(5, 7, 18, 0.91);
+      border-radius: 13px;
+      font-size: 24px;
+      font-weight: 950;
+      color: white;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .section {
+      margin-top: 15px;
+    }
+
+    .section-label {
+      margin: 14px 0 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.075em;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.072);
+      color: var(--text);
+      border-radius: 15px;
+      padding: 12px 12px;
+      outline: none;
+    }
+
+    select option {
+      color: #0b1020;
+    }
+
+    input[type="text"] {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: rgba(112, 226, 255, 0.7);
+      box-shadow: 0 0 0 4px rgba(112, 226, 255, 0.105);
+    }
+
+    button {
+      border: 0;
+      color: white;
+      border-radius: 15px;
+      padding: 11px 14px;
+      font-weight: 850;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 13px 32px rgba(112, 226, 255, 0.15);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+    }
+
+    button:active {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    .ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .toggle-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 19px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+    }
+
+    .toggle-title {
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .toggle-desc {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .switch {
+      width: 58px;
+      height: 32px;
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      display: none;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      top: 3px;
+      left: 3px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(26px);
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 64px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 29px;
+      padding: 5px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.065);
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preset {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.25;
+      background: rgba(255, 255, 255, 0.073);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      padding: 10px;
+      min-height: 44px;
+      white-space: normal;
+    }
+
+    .preset:hover {
+      background: rgba(112, 226, 255, 0.13);
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.23);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .note strong {
+      color: var(--text);
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    .stage {
+      position: relative;
+      height: calc(100vh - 36px);
+      min-height: 520px;
+      overflow: hidden;
+      border-radius: 32px;
+      border: 1px solid var(--border);
+      background: #02030b;
+      box-shadow: var(--shadow);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 18px 18px auto 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      align-items: flex-start;
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      max-width: min(560px, 56vw);
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      background: rgba(4, 7, 19, 0.70);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+    }
+
+    .hud-title {
+      margin-bottom: 4px;
+      font-size: 12px;
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .hud-text {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 99px;
+      padding: 8px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 16px rgba(105, 255, 186, 0.8);
+    }
+
+    .dot.warn {
+      background: var(--warn);
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.8);
+    }
+
+    .dot.bad {
+      background: var(--bad);
+      box-shadow: 0 0 16px rgba(255, 111, 125, 0.8);
+    }
+
+    .bottom-hud {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .chip {
+      padding: 7px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: var(--muted);
+      font-size: 11px;
+      pointer-events: auto;
+    }
+
+    .hover-card {
+      pointer-events: auto;
+      width: min(430px, 46vw);
+    }
+
+    .error {
+      color: #ffd0d6;
+    }
+
+    @media (max-width: 1100px) {
+      html,
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        height: auto;
+        max-height: none;
+      }
+
+      .stage {
+        height: 72vh;
+      }
+
+      .hud-card,
+      .hover-card {
+        max-width: none;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Complex Mapping Studio V2.1</h1>
+          <div class="subtitle">
+            General complex-to-complex domain coloring, full range-plane coloring, warped grids, path tracing, and known analytic continuation.
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Expression in z</div>
+        <div class="row">
+          <input id="formulaInput" type="text" value="(z^2 + 2i)/(z - 1 - i)" spellcheck="false" />
+          <button id="renderBtn">Render</button>
+        </div>
+      </div>
+
+      <div class="toggle-card">
+        <div>
+          <div class="toggle-title">Analytic continuation</div>
+          <div class="toggle-desc">
+            ON uses implemented continuation-aware formulas. Unknown functions are not faked.
+          </div>
+        </div>
+        <label class="switch">
+          <input id="continuationToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="grid2 section">
+        <div>
+          <div class="section-label">View mode</div>
+          <select id="viewMode">
+            <option value="color">Full domain coloring</option>
+            <option value="split" selected>Split: domain → range</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="section-label">Color style</div>
+          <select id="colorMode">
+            <option value="neon" selected>Neon phase</option>
+            <option value="classic">Classic HSV</option>
+            <option value="soft">Soft cinematic</option>
+            <option value="mono">Magnitude monochrome</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2 section">
+        <div>
+          <div class="section-label">Center Re</div>
+          <input id="centerReInput" type="number" value="0" step="0.25" />
+        </div>
+
+        <div>
+          <div class="section-label">Center Im</div>
+          <input id="centerImInput" type="number" value="0" step="0.25" />
+        </div>
+      </div>
+
+      <div class="grid2 section">
+        <div>
+          <div class="section-label">Half width</div>
+          <input id="spanInput" type="number" value="4" min="0.03" step="0.1" />
+        </div>
+
+        <div>
+          <div class="section-label">Grid spacing</div>
+          <input id="gridSpacingInput" type="number" value="1" min="0.01" step="0.1" />
+        </div>
+      </div>
+
+      <div class="grid2 section">
+        <button id="resetViewBtn" class="ghost">Reset View</button>
+        <button id="exportBtn" class="ghost">Export PNG</button>
+      </div>
+
+      <div class="toggle-card">
+        <div>
+          <div class="toggle-title">Domain output contours</div>
+          <div class="toggle-desc">
+            White curves on the left show where Re(f(z)) and Im(f(z)) hit output-grid lines.
+          </div>
+        </div>
+        <label class="switch">
+          <input id="contoursToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-card">
+        <div>
+          <div class="toggle-title">Full range color</div>
+          <div class="toggle-desc">
+            Makes the right panel a fully colored w-plane with warped z-grid lines over it.
+          </div>
+        </div>
+        <label class="switch">
+          <input id="rangeColorToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-card">
+        <div>
+          <div class="toggle-title">Input-plane axes</div>
+          <div class="toggle-desc">
+            Draw axes and ticks in the visible z-plane.
+          </div>
+        </div>
+        <label class="switch">
+          <input id="axesToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Render quality</div>
+        <div class="range-row">
+          <input id="qualityRange" type="range" min="0.25" max="1" step="0.05" value="0.7" />
+          <div id="qualityLabel" class="pill">0.70</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Grid morph animation</div>
+        <div class="range-row">
+          <input id="morphRange" type="range" min="0" max="1" step="0.01" value="1" />
+          <div id="morphLabel" class="pill">1.00</div>
+        </div>
+      </div>
+
+      <div class="toggle-card">
+        <div>
+          <div class="toggle-title">Auto animate morph</div>
+          <div class="toggle-desc">
+            In split mode, animates the grid from z to f(z).
+          </div>
+        </div>
+        <label class="switch">
+          <input id="animateToggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Path tracer</div>
+        <select id="pathType">
+          <option value="circle" selected>Circle</option>
+          <option value="horizontal">Horizontal line</option>
+          <option value="vertical">Vertical line</option>
+          <option value="diagonal">Diagonal line</option>
+          <option value="unit">Unit circle</option>
+          <option value="critical">Critical line Re(z)=1/2</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+
+      <div class="grid3 section">
+        <div>
+          <div class="section-label">Path Re</div>
+          <input id="pathReInput" type="number" value="0" step="0.25" />
+        </div>
+
+        <div>
+          <div class="section-label">Path Im</div>
+          <input id="pathImInput" type="number" value="0" step="0.25" />
+        </div>
+
+        <div>
+          <div class="section-label">Radius / length</div>
+          <input id="pathRadiusInput" type="number" value="1.5" min="0.01" step="0.1" />
+        </div>
+      </div>
+
+      <div class="grid2 section">
+        <div>
+          <div class="section-label">Path angle</div>
+          <input id="pathAngleInput" type="number" value="45" step="5" />
+        </div>
+
+        <div>
+          <div class="section-label">Samples</div>
+          <input id="pathSamplesInput" type="number" value="360" min="30" max="2000" step="10" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Presets</div>
+        <div class="preset-grid">
+          <button class="preset" data-expr="z">z</button>
+          <button class="preset" data-expr="z^2">z^2</button>
+          <button class="preset" data-expr="1/z">1/z</button>
+          <button class="preset" data-expr="(z^2 + 2i)/(z - 1 - i)">rational pole</button>
+          <button class="preset" data-expr="exp(z)">exp(z)</button>
+          <button class="preset" data-expr="sin(z)">sin(z)</button>
+          <button class="preset" data-expr="cos(z)">cos(z)</button>
+          <button class="preset" data-expr="tan(z)">tan(z)</button>
+          <button class="preset" data-expr="log(z)">log(z)</button>
+          <button class="preset" data-expr="sqrt(z)">sqrt(z)</button>
+          <button class="preset" data-expr="exp(1/z)">exp(1/z)</button>
+          <button class="preset" data-expr="sinc(z)">sinc(z)</button>
+          <button class="preset" data-expr="gamma(z)">gamma(z)</button>
+          <button class="preset" data-expr="beta(z, 1-z)">beta(z, 1-z)</button>
+          <button class="preset" data-expr="zeta(z)">zeta(z)</button>
+          <button class="preset" data-expr="eta(z)">eta(z)</button>
+          <button class="preset" data-expr="xi(z)">xi(z)</button>
+          <button class="preset" data-expr="geom(z)">geom(z)</button>
+          <button class="preset" data-expr="erf(z)">erf(z)</button>
+          <button class="preset" data-expr="lambertw(z)">lambertw(z)</button>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong>What the panels mean</strong><br />
+        Left: domain coloring of <span class="mono">f(z)</span> over the input z-plane.<br />
+        Right: full colored range plane, with the input z-grid warped through <span class="mono">f</span>.
+        <br /><br />
+        <strong>Supported special functions</strong><br />
+        <span class="mono">zeta, eta, xi, gamma, beta, factorial, geom, erf, sinc, lambertw, sec, csc, cot, cis</span>
+        <br /><br />
+        <strong>Continuation-aware examples</strong><br />
+        <span class="mono">geom(z)</span> is direct series when continuation is OFF and <span class="mono">1/(1-z)</span> when ON.<br />
+        <span class="mono">zeta(z)</span> is direct Dirichlet-series mode when OFF and continuation-aware mode when ON.<br />
+        <span class="mono">eta(z)</span> uses alternating-series mode when OFF and Euler-transformed mode when ON.
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <canvas id="canvas"></canvas>
+
+      <div class="hud">
+        <div class="hud-card">
+          <div class="hud-title">Expression</div>
+          <div id="expressionReadout" class="hud-text mono">(z^2 + 2i)/(z - 1 - i)</div>
+        </div>
+
+        <div class="hud-card">
+          <div id="statusBadge" class="badge">
+            <span class="dot"></span>
+            <span>Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-hud">
+        <div class="legend">
+          <div class="chip">Drag: pan z-plane</div>
+          <div class="chip">Scroll: zoom</div>
+          <div class="chip">Hover: inspect z and f(z)</div>
+          <div class="chip">Right panel: colored range + warped grid</div>
+        </div>
+
+        <div class="hud-card hover-card">
+          <div class="hud-title">Hover readout</div>
+          <div id="hoverReadout" class="hud-text mono">z = 0 + 0i
+f(z) = 0 + 0i</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const stage = document.getElementById("stage");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const formulaInput = document.getElementById("formulaInput");
+    const renderBtn = document.getElementById("renderBtn");
+    const continuationToggle = document.getElementById("continuationToggle");
+    const viewMode = document.getElementById("viewMode");
+    const colorMode = document.getElementById("colorMode");
+    const centerReInput = document.getElementById("centerReInput");
+    const centerImInput = document.getElementById("centerImInput");
+    const spanInput = document.getElementById("spanInput");
+    const gridSpacingInput = document.getElementById("gridSpacingInput");
+    const resetViewBtn = document.getElementById("resetViewBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const contoursToggle = document.getElementById("contoursToggle");
+    const rangeColorToggle = document.getElementById("rangeColorToggle");
+    const axesToggle = document.getElementById("axesToggle");
+    const qualityRange = document.getElementById("qualityRange");
+    const qualityLabel = document.getElementById("qualityLabel");
+    const morphRange = document.getElementById("morphRange");
+    const morphLabel = document.getElementById("morphLabel");
+    const animateToggle = document.getElementById("animateToggle");
+    const pathType = document.getElementById("pathType");
+    const pathReInput = document.getElementById("pathReInput");
+    const pathImInput = document.getElementById("pathImInput");
+    const pathRadiusInput = document.getElementById("pathRadiusInput");
+    const pathAngleInput = document.getElementById("pathAngleInput");
+    const pathSamplesInput = document.getElementById("pathSamplesInput");
+    const expressionReadout = document.getElementById("expressionReadout");
+    const hoverReadout = document.getElementById("hoverReadout");
+    const statusBadge = document.getElementById("statusBadge");
+
+    const state = {
+      compiled: null,
+      expression: "(z^2 + 2i)/(z - 1 - i)",
+      lastError: "",
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      needsRender: true,
+      animationId: 0,
+      evalUsedContinuation: false,
+      singleEvalUsedContinuation: false,
+      lastPanels: null,
+      lastOutputFit: null
+    };
+
+    function c(re, im = 0) {
+      return math.complex(re, im);
+    }
+
+    function toComplex(value) {
+      if (value && typeof value === "object" && "re" in value && "im" in value) {
+        return math.complex(value.re, value.im);
+      }
+
+      if (typeof value === "number") {
+        return math.complex(value, 0);
+      }
+
+      return math.complex(value);
+    }
+
+    function isFiniteComplex(z) {
+      return z && Number.isFinite(z.re) && Number.isFinite(z.im);
+    }
+
+    function absComplex(z) {
+      return Math.hypot(z.re, z.im);
+    }
+
+    function nearZero(z, eps = 1e-10) {
+      return absComplex(toComplex(z)) < eps;
+    }
+
+    function isNearlyInteger(x, eps = 1e-10) {
+      return Math.abs(x - Math.round(x)) < eps;
+    }
+
+    function isNonPositiveIntegerPole(z) {
+      z = toComplex(z);
+      return Math.abs(z.im) < 1e-10 && z.re <= 0 && isNearlyInteger(z.re);
+    }
+
+    function complexLerp(a, b, t) {
+      return c(a.re * (1 - t) + b.re * t, a.im * (1 - t) + b.im * t);
+    }
+
+    function safePow(a, b) {
+      try {
+        const out = math.pow(a, b);
+        return toComplex(out);
+      } catch {
+        return c(NaN, NaN);
+      }
+    }
+
+    function markContinuation() {
+      state.singleEvalUsedContinuation = true;
+    }
+
+    function gammaComplex(z) {
+      z = toComplex(z);
+
+      if (!isFiniteComplex(z)) return c(NaN, NaN);
+      if (isNonPositiveIntegerPole(z)) return c(NaN, NaN);
+
+      const p = [
+        0.99999999999980993,
+        676.5203681218851,
+        -1259.1392167224028,
+        771.32342877765313,
+        -176.61502916214059,
+        12.507343278686905,
+        -0.13857109526572012,
+        9.9843695780195716e-6,
+        1.5056327351493116e-7
+      ];
+
+      const g = 7;
+
+      if (z.re < 0.5) {
+        const sinTerm = math.sin(math.multiply(Math.PI, z));
+        if (nearZero(sinTerm, 1e-12)) return c(NaN, NaN);
+
+        const reflected = gammaComplex(math.subtract(1, z));
+        if (!isFiniteComplex(reflected)) return c(NaN, NaN);
+
+        return toComplex(math.divide(Math.PI, math.multiply(sinTerm, reflected)));
+      }
+
+      const zMinusOne = math.subtract(z, 1);
+      let x = c(p[0], 0);
+
+      for (let i = 1; i < p.length; i++) {
+        x = math.add(x, math.divide(p[i], math.add(zMinusOne, i)));
+      }
+
+      const t = math.add(zMinusOne, g + 0.5);
+
+      const result = math.multiply(
+        Math.sqrt(2 * Math.PI),
+        math.multiply(
+          math.pow(t, math.add(zMinusOne, 0.5)),
+          math.multiply(math.exp(math.unaryMinus(t)), x)
+        )
+      );
+
+      return toComplex(result);
+    }
+
+    function betaComplex(a, b) {
+      a = toComplex(a);
+      b = toComplex(b);
+
+      const ga = gammaComplex(a);
+      const gb = gammaComplex(b);
+      const gab = gammaComplex(math.add(a, b));
+
+      if (!isFiniteComplex(ga) || !isFiniteComplex(gb) || !isFiniteComplex(gab) || nearZero(gab)) {
+        return c(NaN, NaN);
+      }
+
+      return toComplex(math.divide(math.multiply(ga, gb), gab));
+    }
+
+    function factorialComplex(z) {
+      return gammaComplex(math.add(toComplex(z), 1));
+    }
+
+    function geomDirect(z, terms = 80) {
+      z = toComplex(z);
+
+      if (absComplex(z) >= 1) return c(NaN, NaN);
+
+      let sum = c(0, 0);
+      let power = c(1, 0);
+
+      for (let k = 0; k < terms; k++) {
+        if (k > 0) power = math.multiply(power, z);
+        sum = math.add(sum, power);
+      }
+
+      return toComplex(sum);
+    }
+
+    function geomContinued(z) {
+      z = toComplex(z);
+
+      const denom = math.subtract(1, z);
+      if (nearZero(denom)) return c(NaN, NaN);
+
+      return toComplex(math.divide(1, denom));
+    }
+
+    function geomFunction(z) {
+      if (continuationToggle.checked) {
+        markContinuation();
+        return geomContinued(z);
+      }
+
+      return geomDirect(z);
+    }
+
+    function zetaDirichlet(s, terms = 110) {
+      s = toComplex(s);
+
+      if (s.re <= 1) return c(NaN, NaN);
+
+      let sum = c(0, 0);
+
+      for (let n = 1; n <= terms; n++) {
+        const term = safePow(n, math.unaryMinus(s));
+        if (!isFiniteComplex(term)) return c(NaN, NaN);
+        sum = math.add(sum, term);
+      }
+
+      return toComplex(sum);
+    }
+
+    function etaAlternating(s, terms = 140) {
+      s = toComplex(s);
+
+      if (s.re <= 0) return c(NaN, NaN);
+
+      let sum = c(0, 0);
+
+      for (let n = 1; n <= terms; n++) {
+        const term = safePow(n, math.unaryMinus(s));
+        if (!isFiniteComplex(term)) return c(NaN, NaN);
+        sum = n % 2 === 1 ? math.add(sum, term) : math.subtract(sum, term);
+      }
+
+      return toComplex(sum);
+    }
+
+    function etaEulerTransformed(s, levels = 34) {
+      s = toComplex(s);
+
+      let total = c(0, 0);
+
+      for (let n = 0; n < levels; n++) {
+        let inner = c(0, 0);
+        let binom = 1;
+
+        for (let k = 0; k <= n; k++) {
+          const sign = k % 2 === 0 ? 1 : -1;
+          const base = safePow(k + 1, math.unaryMinus(s));
+
+          if (!isFiniteComplex(base)) return c(NaN, NaN);
+
+          inner = math.add(inner, math.multiply(sign * binom, base));
+
+          if (k < n) {
+            binom = binom * (n - k) / (k + 1);
+          }
+        }
+
+        total = math.add(total, math.divide(inner, Math.pow(2, n + 1)));
+      }
+
+      return toComplex(total);
+    }
+
+    function zetaContinued(s) {
+      s = toComplex(s);
+
+      if (Math.abs(s.re - 1) < 1e-10 && Math.abs(s.im) < 1e-10) {
+        return c(NaN, NaN);
+      }
+
+      const eta = etaEulerTransformed(s, 36);
+      if (!isFiniteComplex(eta)) return c(NaN, NaN);
+
+      const denom = math.subtract(1, math.pow(2, math.subtract(1, s)));
+
+      if (nearZero(denom, 1e-8)) return c(NaN, NaN);
+
+      return toComplex(math.divide(eta, denom));
+    }
+
+    function zetaFunction(s) {
+      if (continuationToggle.checked) {
+        markContinuation();
+        return zetaContinued(s);
+      }
+
+      return zetaDirichlet(s);
+    }
+
+    function etaFunction(s) {
+      if (continuationToggle.checked) {
+        markContinuation();
+        return etaEulerTransformed(s, 36);
+      }
+
+      return etaAlternating(s);
+    }
+
+    function xiFunction(s) {
+      s = toComplex(s);
+
+      const zeta = zetaFunction(s);
+      const gamma = gammaComplex(math.divide(s, 2));
+      const piTerm = safePow(Math.PI, math.unaryMinus(math.divide(s, 2)));
+
+      if (!isFiniteComplex(zeta) || !isFiniteComplex(gamma) || !isFiniteComplex(piTerm)) {
+        return c(NaN, NaN);
+      }
+
+      const result = math.multiply(
+        0.5,
+        math.multiply(
+          s,
+          math.multiply(
+            math.subtract(s, 1),
+            math.multiply(piTerm, math.multiply(gamma, zeta))
+          )
+        )
+      );
+
+      return toComplex(result);
+    }
+
+    function sincFunction(z) {
+      z = toComplex(z);
+      if (nearZero(z)) return c(1, 0);
+      return toComplex(math.divide(math.sin(z), z));
+    }
+
+    function erfComplex(z) {
+      z = toComplex(z);
+
+      if (!isFiniteComplex(z)) return c(NaN, NaN);
+
+      const maxTerms = 58;
+      const z2 = math.multiply(z, z);
+      let power = z;
+      let factorial = 1;
+      let sum = c(0, 0);
+
+      for (let n = 0; n < maxTerms; n++) {
+        const sign = n % 2 === 0 ? 1 : -1;
+        const denom = factorial * (2 * n + 1);
+        const term = math.multiply(sign / denom, power);
+
+        sum = math.add(sum, term);
+        power = math.multiply(power, z2);
+        factorial *= n + 1;
+
+        if (!isFiniteComplex(sum) || !isFiniteComplex(power) || !Number.isFinite(factorial)) {
+          return c(NaN, NaN);
+        }
+
+        if (absComplex(term) < 1e-12) break;
+      }
+
+      return toComplex(math.multiply(2 / Math.sqrt(Math.PI), sum));
+    }
+
+    function lambertWPrincipal(z) {
+      z = toComplex(z);
+
+      if (!isFiniteComplex(z)) return c(NaN, NaN);
+      if (nearZero(z)) return c(0, 0);
+
+      let w;
+
+      if (absComplex(z) < 1) {
+        w = z;
+      } else {
+        const logz = math.log(z);
+        const loglogz = math.log(logz);
+        w = math.subtract(logz, loglogz);
+      }
+
+      for (let iter = 0; iter < 32; iter++) {
+        const ew = math.exp(w);
+        const wew = math.multiply(w, ew);
+        const f = math.subtract(wew, z);
+        const wp1 = math.add(w, 1);
+
+        const denominator = math.subtract(
+          math.multiply(ew, wp1),
+          math.divide(math.multiply(math.add(w, 2), f), math.multiply(2, wp1))
+        );
+
+        if (!isFiniteComplex(denominator) || nearZero(denominator, 1e-14)) break;
+
+        const delta = math.divide(f, denominator);
+        w = math.subtract(w, delta);
+
+        if (!isFiniteComplex(w)) return c(NaN, NaN);
+        if (absComplex(delta) < 1e-12) break;
+      }
+
+      return toComplex(w);
+    }
+
+    function secFunction(z) {
+      const value = math.cos(toComplex(z));
+      if (nearZero(value)) return c(NaN, NaN);
+      return toComplex(math.divide(1, value));
+    }
+
+    function cscFunction(z) {
+      const value = math.sin(toComplex(z));
+      if (nearZero(value)) return c(NaN, NaN);
+      return toComplex(math.divide(1, value));
+    }
+
+    function cotFunction(z) {
+      const value = math.tan(toComplex(z));
+      if (nearZero(value)) return c(NaN, NaN);
+      return toComplex(math.divide(1, value));
+    }
+
+    function cisFunction(z) {
+      return toComplex(math.exp(math.multiply(c(0, 1), toComplex(z))));
+    }
+
+    const scope = {
+      z: c(0, 0),
+      i: c(0, 1),
+      zeta: zetaFunction,
+      eta: etaFunction,
+      xi: xiFunction,
+      gamma: gammaComplex,
+      beta: betaComplex,
+      factorial: factorialComplex,
+      geom: geomFunction,
+      sinc: sincFunction,
+      erf: erfComplex,
+      lambertw: lambertWPrincipal,
+      LambertW: lambertWPrincipal,
+      sec: secFunction,
+      csc: cscFunction,
+      cot: cotFunction,
+      cis: cisFunction,
+      Re: z => toComplex(z).re,
+      Im: z => toComplex(z).im
+    };
+
+    function setStatus(kind, text) {
+      const dotClass = kind === "bad" ? "dot bad" : kind === "warn" ? "dot warn" : "dot";
+      statusBadge.innerHTML = `<span class="${dotClass}"></span><span>${text}</span>`;
+    }
+
+    function compileExpression() {
+      const expr = formulaInput.value.trim();
+
+      state.expression = expr;
+      expressionReadout.textContent = expr;
+
+      try {
+        state.compiled = math.compile(expr);
+        state.lastError = "";
+        setStatus("good", "Compiled");
+      } catch (error) {
+        state.compiled = null;
+        state.lastError = error.message || String(error);
+        setStatus("bad", "Parse error");
+      }
+    }
+
+    function evaluateAt(z) {
+      if (!state.compiled) return c(NaN, NaN);
+
+      scope.z = z;
+      state.singleEvalUsedContinuation = false;
+
+      try {
+        let value = state.compiled.evaluate(scope);
+
+        if (typeof value === "number") value = c(value, 0);
+        else value = toComplex(value);
+
+        if (state.singleEvalUsedContinuation) {
+          state.evalUsedContinuation = true;
+        }
+
+        if (!isFiniteComplex(value)) return c(NaN, NaN);
+
+        const mag = absComplex(value);
+        if (!Number.isFinite(mag) || mag > 1e12) return c(NaN, NaN);
+
+        return value;
+      } catch {
+        return c(NaN, NaN);
+      }
+    }
+
+    function getView() {
+      return {
+        centerRe: Number.parseFloat(centerReInput.value) || 0,
+        centerIm: Number.parseFloat(centerImInput.value) || 0,
+        span: Math.max(0.02, Number.parseFloat(spanInput.value) || 4)
+      };
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = stage.getBoundingClientRect();
+
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+
+    function getPanels() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const gap = Math.max(12, Math.round(14 * (window.devicePixelRatio || 1)));
+
+      if (viewMode.value === "split") {
+        const leftW = Math.floor(w * 0.535) - Math.floor(gap / 2);
+        const rightX = leftW + gap;
+
+        return {
+          left: { x: 0, y: 0, w: leftW, h },
+          right: { x: rightX, y: 0, w: w - rightX, h },
+          split: true
+        };
+      }
+
+      return {
+        left: { x: 0, y: 0, w, h },
+        right: null,
+        split: false
+      };
+    }
+
+    function panelPointToComplex(px, py, panel, view) {
+      const aspect = panel.w / panel.h;
+      const xSpan = view.span;
+      const ySpan = view.span / aspect;
+
+      const localX = px - panel.x;
+      const localY = py - panel.y;
+
+      const re = view.centerRe + ((localX / panel.w) - 0.5) * 2 * xSpan;
+      const im = view.centerIm - ((localY / panel.h) - 0.5) * 2 * ySpan;
+
+      return c(re, im);
+    }
+
+    function complexToPanelPoint(z, panel, view) {
+      const aspect = panel.w / panel.h;
+      const xSpan = view.span;
+      const ySpan = view.span / aspect;
+
+      const x = panel.x + ((z.re - (view.centerRe - xSpan)) / (2 * xSpan)) * panel.w;
+      const y = panel.y + ((view.centerIm + ySpan - z.im) / (2 * ySpan)) * panel.h;
+
+      return { x, y };
+    }
+
+    function niceStep(span) {
+      const rough = Math.max(1e-12, span / 5);
+      const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+      const mantissa = rough / pow;
+
+      if (mantissa < 1.5) return pow;
+      if (mantissa < 3.5) return 2 * pow;
+      if (mantissa < 7.5) return 5 * pow;
+      return 10 * pow;
+    }
+
+    function hsvToRgb(h, s, v) {
+      h = ((h % 1) + 1) % 1;
+
+      const i = Math.floor(h * 6);
+      const f = h * 6 - i;
+      const p = v * (1 - s);
+      const q = v * (1 - f * s);
+      const t = v * (1 - (1 - f) * s);
+
+      let r;
+      let g;
+      let b;
+
+      switch (i % 6) {
+        case 0: r = v; g = t; b = p; break;
+        case 1: r = q; g = v; b = p; break;
+        case 2: r = p; g = v; b = t; break;
+        case 3: r = p; g = q; b = v; break;
+        case 4: r = t; g = p; b = v; break;
+        default: r = v; g = p; b = q; break;
+      }
+
+      return [
+        Math.round(r * 255),
+        Math.round(g * 255),
+        Math.round(b * 255)
+      ];
+    }
+
+    function blendRgb(base, top, alpha) {
+      return [
+        Math.round(base[0] * (1 - alpha) + top[0] * alpha),
+        Math.round(base[1] * (1 - alpha) + top[1] * alpha),
+        Math.round(base[2] * (1 - alpha) + top[2] * alpha)
+      ];
+    }
+
+    function colorForValue(w, includeContours = true) {
+      if (!isFiniteComplex(w)) {
+        return [4, 6, 15];
+      }
+
+      const mag = absComplex(w);
+      const arg = Math.atan2(w.im, w.re);
+      const hue = ((arg / (2 * Math.PI)) + 1) % 1;
+      const logMag = Math.log1p(mag);
+
+      let rgb;
+
+      if (colorMode.value === "mono") {
+        const v = Math.max(0, Math.min(1, 0.18 + 0.82 * (1 - 1 / (1 + logMag))));
+        const shade = Math.round(255 * v);
+        rgb = [shade, shade, shade];
+      } else if (colorMode.value === "classic") {
+        const v = 0.38 + 0.62 * (1 - 1 / (1 + logMag));
+        rgb = hsvToRgb(hue, 0.88, v);
+      } else if (colorMode.value === "soft") {
+        const v = 0.44 + 0.56 * (1 - 1 / (1 + logMag));
+        rgb = hsvToRgb(hue + 0.02, 0.68, v);
+        rgb = blendRgb(rgb, [245, 245, 255], 0.04);
+      } else {
+        const v = 0.44 + 0.56 * (1 - 1 / (1 + logMag));
+        rgb = hsvToRgb(hue, 0.96, v);
+        rgb = blendRgb(rgb, [255, 255, 255], 0.025);
+      }
+
+      const magnitudeBands = 0.92 + 0.08 * Math.cos(2 * Math.PI * logMag);
+
+      rgb = [
+        Math.max(0, Math.min(255, Math.round(rgb[0] * magnitudeBands))),
+        Math.max(0, Math.min(255, Math.round(rgb[1] * magnitudeBands))),
+        Math.max(0, Math.min(255, Math.round(rgb[2] * magnitudeBands)))
+      ];
+
+      if (includeContours && contoursToggle.checked) {
+        const spacing = Math.max(0.01, Number.parseFloat(gridSpacingInput.value) || 1);
+
+        const reScaled = w.re / spacing;
+        const imScaled = w.im / spacing;
+
+        const dRe = Math.abs(reScaled - Math.round(reScaled));
+        const dIm = Math.abs(imScaled - Math.round(imScaled));
+
+        const reLine = Math.exp(-Math.pow(dRe * 20, 2));
+        const imLine = Math.exp(-Math.pow(dIm * 20, 2));
+
+        const alpha = Math.min(0.50, reLine * 0.32 + imLine * 0.32);
+
+        if (alpha > 0.002) {
+          rgb = blendRgb(rgb, [255, 255, 255], alpha);
+        }
+      }
+
+      return rgb;
+    }
+
+    function renderDomainPanel(panel, view) {
+      const quality = Math.max(0.25, Math.min(1, Number.parseFloat(qualityRange.value) || 0.7));
+      const workW = Math.max(160, Math.floor(panel.w * quality));
+      const workH = Math.max(120, Math.floor(panel.h * quality));
+
+      const off = document.createElement("canvas");
+      off.width = workW;
+      off.height = workH;
+
+      const offCtx = off.getContext("2d", { alpha: false });
+      const imageData = offCtx.createImageData(workW, workH);
+
+      let valid = 0;
+      let invalid = 0;
+
+      for (let py = 0; py < workH; py++) {
+        for (let px = 0; px < workW; px++) {
+          const z = panelPointToComplex(
+            panel.x + (px + 0.5) * panel.w / workW,
+            panel.y + (py + 0.5) * panel.h / workH,
+            panel,
+            view
+          );
+
+          const w = evaluateAt(z);
+
+          if (isFiniteComplex(w)) valid++;
+          else invalid++;
+
+          const rgb = colorForValue(w, true);
+          const idx = (py * workW + px) * 4;
+
+          imageData.data[idx + 0] = rgb[0];
+          imageData.data[idx + 1] = rgb[1];
+          imageData.data[idx + 2] = rgb[2];
+          imageData.data[idx + 3] = 255;
+        }
+      }
+
+      offCtx.putImageData(imageData, 0, 0);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, panel.x, panel.y, panel.w, panel.h);
+
+      return { valid, invalid };
+    }
+
+    function drawPanelChrome(panel, title, subtitle) {
+      ctx.save();
+
+      const dpr = window.devicePixelRatio || 1;
+
+      ctx.lineWidth = Math.max(1, canvas.width / 1600);
+      ctx.strokeStyle = "rgba(255,255,255,0.17)";
+      ctx.strokeRect(panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1);
+
+      ctx.font = `${12 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillText(title, panel.x + 18 * dpr, panel.y + 30 * dpr);
+
+      ctx.font = `${10.5 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.fillStyle = "rgba(200,210,238,0.78)";
+      ctx.fillText(subtitle, panel.x + 18 * dpr, panel.y + 49 * dpr);
+
+      ctx.restore();
+    }
+
+    function drawInputAxes(panel, view) {
+      if (!axesToggle.checked) return;
+
+      ctx.save();
+
+      const dpr = window.devicePixelRatio || 1;
+      const aspect = panel.w / panel.h;
+      const xSpan = view.span;
+      const ySpan = view.span / aspect;
+
+      const minX = view.centerRe - xSpan;
+      const maxX = view.centerRe + xSpan;
+      const minY = view.centerIm - ySpan;
+      const maxY = view.centerIm + ySpan;
+
+      const xAxisA = complexToPanelPoint(c(minX, 0), panel, view);
+      const xAxisB = complexToPanelPoint(c(maxX, 0), panel, view);
+      const yAxisA = complexToPanelPoint(c(0, minY), panel, view);
+      const yAxisB = complexToPanelPoint(c(0, maxY), panel, view);
+
+      ctx.lineWidth = 2.1 * dpr;
+      ctx.strokeStyle = "rgba(0,0,0,0.86)";
+
+      if (0 >= minY && 0 <= maxY) {
+        ctx.beginPath();
+        ctx.moveTo(xAxisA.x, xAxisA.y);
+        ctx.lineTo(xAxisB.x, xAxisB.y);
+        ctx.stroke();
+      }
+
+      if (0 >= minX && 0 <= maxX) {
+        ctx.beginPath();
+        ctx.moveTo(yAxisA.x, yAxisA.y);
+        ctx.lineTo(yAxisB.x, yAxisB.y);
+        ctx.stroke();
+      }
+
+      const step = niceStep(view.span);
+
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = "rgba(0,0,0,0.78)";
+
+      for (let x = Math.ceil(minX / step) * step; x <= maxX; x += step) {
+        const p = complexToPanelPoint(c(x, 0), panel, view);
+        if (p.x < panel.x || p.x > panel.x + panel.w) continue;
+
+        if (0 >= minY && 0 <= maxY) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - 7 * dpr);
+          ctx.lineTo(p.x, p.y + 7 * dpr);
+          ctx.stroke();
+        }
+      }
+
+      for (let y = Math.ceil(minY / step) * step; y <= maxY; y += step) {
+        const p = complexToPanelPoint(c(0, y), panel, view);
+        if (p.y < panel.y || p.y > panel.y + panel.h) continue;
+
+        if (0 >= minX && 0 <= maxX) {
+          ctx.beginPath();
+          ctx.moveTo(p.x - 7 * dpr, p.y);
+          ctx.lineTo(p.x + 7 * dpr, p.y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function generatePathSamples() {
+      const type = pathType.value;
+      const samples = Math.max(30, Math.min(2000, Number.parseInt(pathSamplesInput.value, 10) || 360));
+
+      if (type === "none") return [];
+
+      let center = c(Number.parseFloat(pathReInput.value) || 0, Number.parseFloat(pathImInput.value) || 0);
+      let radius = Math.max(0.001, Number.parseFloat(pathRadiusInput.value) || 1.5);
+      const angle = (Number.parseFloat(pathAngleInput.value) || 0) * Math.PI / 180;
+
+      if (type === "unit") {
+        center = c(0, 0);
+        radius = 1;
+      }
+
+      const points = [];
+
+      for (let j = 0; j < samples; j++) {
+        const t = samples === 1 ? 0 : j / (samples - 1);
+
+        if (type === "circle" || type === "unit") {
+          const theta = 2 * Math.PI * t;
+          points.push(c(
+            center.re + radius * Math.cos(theta),
+            center.im + radius * Math.sin(theta)
+          ));
+        } else if (type === "horizontal") {
+          points.push(c(
+            center.re - radius + 2 * radius * t,
+            center.im
+          ));
+        } else if (type === "vertical") {
+          points.push(c(
+            center.re,
+            center.im - radius + 2 * radius * t
+          ));
+        } else if (type === "diagonal") {
+          const u = -radius + 2 * radius * t;
+          points.push(c(
+            center.re + u * Math.cos(angle),
+            center.im + u * Math.sin(angle)
+          ));
+        } else if (type === "critical") {
+          points.push(c(
+            0.5,
+            center.im - radius + 2 * radius * t
+          ));
+        }
+      }
+
+      return points;
+    }
+
+    function drawPathOnInput(panel, view) {
+      const points = generatePathSamples();
+      if (points.length < 2) return;
+
+      ctx.save();
+
+      const dpr = window.devicePixelRatio || 1;
+
+      ctx.lineWidth = 3.5 * dpr;
+      ctx.strokeStyle = "rgba(255, 250, 165, 0.94)";
+      ctx.shadowColor = "rgba(255, 242, 132, 0.75)";
+      ctx.shadowBlur = 14 * dpr;
+
+      ctx.beginPath();
+
+      let started = false;
+
+      for (const z of points) {
+        const p = complexToPanelPoint(z, panel, view);
+
+        if (p.x < panel.x - 50 || p.x > panel.x + panel.w + 50 || p.y < panel.y - 50 || p.y > panel.y + panel.h + 50) {
+          started = false;
+          continue;
+        }
+
+        if (!started) {
+          ctx.moveTo(p.x, p.y);
+          started = true;
+        } else {
+          ctx.lineTo(p.x, p.y);
+        }
+      }
+
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function generateMappedGridCurves(view) {
+      const splitPanel = state.lastPanels ? state.lastPanels.left : null;
+      const aspect = splitPanel ? splitPanel.w / splitPanel.h : canvas.width / canvas.height;
+
+      const xSpan = view.span;
+      const ySpan = view.span / aspect;
+      const minX = view.centerRe - xSpan;
+      const maxX = view.centerRe + xSpan;
+      const minY = view.centerIm - ySpan;
+      const maxY = view.centerIm + ySpan;
+
+      const step = niceStep(view.span) / 2;
+      const samplesPerLine = 160;
+      const curves = [];
+
+      function addCurve(kind, fixedValue) {
+        const points = [];
+
+        for (let j = 0; j < samplesPerLine; j++) {
+          const t = j / (samplesPerLine - 1);
+          const z = kind === "vertical"
+            ? c(fixedValue, minY + (maxY - minY) * t)
+            : c(minX + (maxX - minX) * t, fixedValue);
+
+          const w = evaluateAt(z);
+
+          if (!isFiniteComplex(w)) {
+            points.push(null);
+            continue;
+          }
+
+          points.push({ z, w });
+        }
+
+        curves.push({ kind, points });
+      }
+
+      const maxLines = 32;
+
+      let count = 0;
+      for (let x = Math.ceil(minX / step) * step; x <= maxX && count < maxLines; x += step, count++) {
+        addCurve("vertical", x);
+      }
+
+      count = 0;
+      for (let y = Math.ceil(minY / step) * step; y <= maxY && count < maxLines; y += step, count++) {
+        addCurve("horizontal", y);
+      }
+
+      return curves;
+    }
+
+    function generateMappedPathCurve() {
+      const zs = generatePathSamples();
+
+      return zs.map(z => {
+        const w = evaluateAt(z);
+        if (!isFiniteComplex(w)) return null;
+        return { z, w };
+      });
+    }
+
+    function percentile(sorted, p) {
+      if (sorted.length === 0) return 0;
+      const idx = Math.max(0, Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p)));
+      return sorted[idx];
+    }
+
+    function computeFitFromMappedData(curves, pathCurve, morphT) {
+      const xs = [];
+      const ys = [];
+
+      function addPoint(pair) {
+        if (!pair) return;
+
+        const p = complexLerp(pair.z, pair.w, morphT);
+
+        if (!isFiniteComplex(p)) return;
+        if (absComplex(p) > 1e8) return;
+
+        xs.push(p.re);
+        ys.push(p.im);
+      }
+
+      for (const curve of curves) {
+        for (const pair of curve.points) addPoint(pair);
+      }
+
+      for (const pair of pathCurve) addPoint(pair);
+
+      xs.sort((a, b) => a - b);
+      ys.sort((a, b) => a - b);
+
+      if (xs.length < 2 || ys.length < 2) {
+        return null;
+      }
+
+      let minX = percentile(xs, 0.02);
+      let maxX = percentile(xs, 0.98);
+      let minY = percentile(ys, 0.02);
+      let maxY = percentile(ys, 0.98);
+
+      if (Math.abs(maxX - minX) < 1e-9) {
+        minX -= 1;
+        maxX += 1;
+      }
+
+      if (Math.abs(maxY - minY) < 1e-9) {
+        minY -= 1;
+        maxY += 1;
+      }
+
+      const padX = (maxX - minX) * 0.11;
+      const padY = (maxY - minY) * 0.11;
+
+      minX -= padX;
+      maxX += padX;
+      minY -= padY;
+      maxY += padY;
+
+      return { minX, maxX, minY, maxY };
+    }
+
+    function getAdjustedFitForPanel(panel, fit) {
+      const fitAspect = (fit.maxX - fit.minX) / (fit.maxY - fit.minY);
+      const panelAspect = panel.w / panel.h;
+
+      let minX = fit.minX;
+      let maxX = fit.maxX;
+      let minY = fit.minY;
+      let maxY = fit.maxY;
+
+      if (fitAspect > panelAspect) {
+        const targetHeight = (maxX - minX) / panelAspect;
+        const cy = (minY + maxY) / 2;
+        minY = cy - targetHeight / 2;
+        maxY = cy + targetHeight / 2;
+      } else {
+        const targetWidth = (maxY - minY) * panelAspect;
+        const cx = (minX + maxX) / 2;
+        minX = cx - targetWidth / 2;
+        maxX = cx + targetWidth / 2;
+      }
+
+      return { minX, maxX, minY, maxY };
+    }
+
+    function panelPointToMappedComplex(px, py, panel, fit) {
+      const adjusted = getAdjustedFitForPanel(panel, fit);
+
+      const re = adjusted.minX + ((px - panel.x) / panel.w) * (adjusted.maxX - adjusted.minX);
+      const im = adjusted.maxY - ((py - panel.y) / panel.h) * (adjusted.maxY - adjusted.minY);
+
+      return c(re, im);
+    }
+
+    function mappedComplexToPanelPoint(z, panel, fit) {
+      const adjusted = getAdjustedFitForPanel(panel, fit);
+
+      const x = panel.x + ((z.re - adjusted.minX) / (adjusted.maxX - adjusted.minX)) * panel.w;
+      const y = panel.y + ((adjusted.maxY - z.im) / (adjusted.maxY - adjusted.minY)) * panel.h;
+
+      return {
+        x,
+        y,
+        minX: adjusted.minX,
+        maxX: adjusted.maxX,
+        minY: adjusted.minY,
+        maxY: adjusted.maxY
+      };
+    }
+
+    function renderRangeColorBackground(panel, fit) {
+      const quality = Math.max(0.25, Math.min(1, Number.parseFloat(qualityRange.value) || 0.7));
+      const workW = Math.max(160, Math.floor(panel.w * quality));
+      const workH = Math.max(120, Math.floor(panel.h * quality));
+
+      const off = document.createElement("canvas");
+      off.width = workW;
+      off.height = workH;
+
+      const offCtx = off.getContext("2d", { alpha: false });
+      const imageData = offCtx.createImageData(workW, workH);
+
+      for (let py = 0; py < workH; py++) {
+        for (let px = 0; px < workW; px++) {
+          const w = panelPointToMappedComplex(
+            panel.x + (px + 0.5) * panel.w / workW,
+            panel.y + (py + 0.5) * panel.h / workH,
+            panel,
+            fit
+          );
+
+          const rgb = colorForValue(w, false);
+          const idx = (py * workW + px) * 4;
+
+          imageData.data[idx + 0] = rgb[0];
+          imageData.data[idx + 1] = rgb[1];
+          imageData.data[idx + 2] = rgb[2];
+          imageData.data[idx + 3] = 255;
+        }
+      }
+
+      offCtx.putImageData(imageData, 0, 0);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, panel.x, panel.y, panel.w, panel.h);
+    }
+
+    function drawOutputAxes(panel, fit) {
+      if (!fit) return;
+
+      const dpr = window.devicePixelRatio || 1;
+
+      const sample = mappedComplexToPanelPoint(c(0, 0), panel, fit);
+      const minX = sample.minX;
+      const maxX = sample.maxX;
+      const minY = sample.minY;
+      const maxY = sample.maxY;
+
+      ctx.save();
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+
+      if (0 >= minY && 0 <= maxY) {
+        const a = mappedComplexToPanelPoint(c(minX, 0), panel, fit);
+        const b = mappedComplexToPanelPoint(c(maxX, 0), panel, fit);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      if (0 >= minX && 0 <= maxX) {
+        const a = mappedComplexToPanelPoint(c(0, minY), panel, fit);
+        const b = mappedComplexToPanelPoint(c(0, maxY), panel, fit);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawMappedCurve(points, panel, fit, morphT, style) {
+      ctx.save();
+
+      ctx.lineWidth = style.width;
+      ctx.strokeStyle = style.stroke;
+      ctx.shadowColor = style.shadow || "transparent";
+      ctx.shadowBlur = style.shadowBlur || 0;
+
+      ctx.beginPath();
+
+      let active = false;
+
+      for (const pair of points) {
+        if (!pair) {
+          active = false;
+          continue;
+        }
+
+        const pComplex = complexLerp(pair.z, pair.w, morphT);
+
+        if (!isFiniteComplex(pComplex) || absComplex(pComplex) > 1e8) {
+          active = false;
+          continue;
+        }
+
+        const p = mappedComplexToPanelPoint(pComplex, panel, fit);
+
+        const outside =
+          p.x < panel.x - 100 ||
+          p.x > panel.x + panel.w + 100 ||
+          p.y < panel.y - 100 ||
+          p.y > panel.y + panel.h + 100;
+
+        if (outside) {
+          active = false;
+          continue;
+        }
+
+        if (!active) {
+          ctx.moveTo(p.x, p.y);
+          active = true;
+        } else {
+          ctx.lineTo(p.x, p.y);
+        }
+      }
+
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRangeGridLines(panel, fit) {
+      const spacing = Math.max(0.01, Number.parseFloat(gridSpacingInput.value) || 1);
+      const adjusted = getAdjustedFitForPanel(panel, fit);
+      const dpr = window.devicePixelRatio || 1;
+
+      ctx.save();
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+
+      for (let x = Math.ceil(adjusted.minX / spacing) * spacing; x <= adjusted.maxX; x += spacing) {
+        const a = mappedComplexToPanelPoint(c(x, adjusted.minY), panel, fit);
+        const b = mappedComplexToPanelPoint(c(x, adjusted.maxY), panel, fit);
+
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      for (let y = Math.ceil(adjusted.minY / spacing) * spacing; y <= adjusted.maxY; y += spacing) {
+        const a = mappedComplexToPanelPoint(c(adjusted.minX, y), panel, fit);
+        const b = mappedComplexToPanelPoint(c(adjusted.maxX, y), panel, fit);
+
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function renderOutputPanel(panel, view) {
+      const dpr = window.devicePixelRatio || 1;
+      const morphT = Math.max(0, Math.min(1, Number.parseFloat(morphRange.value) || 0));
+
+      const curves = generateMappedGridCurves(view);
+      const pathCurve = generateMappedPathCurve();
+      const fit = computeFitFromMappedData(curves, pathCurve, morphT);
+
+      state.lastOutputFit = fit;
+
+      if (!fit) {
+        const gradient = ctx.createLinearGradient(panel.x, panel.y, panel.x + panel.w, panel.y + panel.h);
+        gradient.addColorStop(0, "rgba(4,7,19,1)");
+        gradient.addColorStop(0.48, "rgba(10,14,34,1)");
+        gradient.addColorStop(1, "rgba(3,5,13,1)");
+
+        ctx.save();
+        ctx.fillStyle = gradient;
+        ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
+        ctx.restore();
+
+        drawPanelChrome(panel, "Range plane", "No finite mapped grid points in this window.");
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        ctx.font = `${13 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.fillText("No finite mapped grid points in this window.", panel.x + 22 * dpr, panel.y + 88 * dpr);
+        ctx.restore();
+
+        return;
+      }
+
+      if (rangeColorToggle.checked) {
+        renderRangeColorBackground(panel, fit);
+        drawRangeGridLines(panel, fit);
+      } else {
+        const gradient = ctx.createLinearGradient(panel.x, panel.y, panel.x + panel.w, panel.y + panel.h);
+        gradient.addColorStop(0, "rgba(4,7,19,1)");
+        gradient.addColorStop(0.48, "rgba(10,14,34,1)");
+        gradient.addColorStop(1, "rgba(3,5,13,1)");
+
+        ctx.save();
+        ctx.fillStyle = gradient;
+        ctx.fillRect(panel.x, panel.y, panel.w, panel.h);
+        ctx.restore();
+      }
+
+      drawOutputAxes(panel, fit);
+
+      for (const curve of curves) {
+        const style = curve.kind === "vertical"
+          ? {
+              stroke: "rgba(120, 232, 255, 0.90)",
+              width: 1.9 * dpr,
+              shadow: "rgba(112,226,255,0.55)",
+              shadowBlur: 8 * dpr
+            }
+          : {
+              stroke: "rgba(255, 104, 222, 0.88)",
+              width: 1.9 * dpr,
+              shadow: "rgba(255,91,221,0.48)",
+              shadowBlur: 8 * dpr
+            };
+
+        drawMappedCurve(curve.points, panel, fit, morphT, style);
+      }
+
+      if (pathCurve.length > 1) {
+        drawMappedCurve(pathCurve, panel, fit, morphT, {
+          stroke: "rgba(255, 246, 148, 0.98)",
+          width: 3.2 * dpr,
+          shadow: "rgba(255, 240, 110, 0.68)",
+          shadowBlur: 16 * dpr
+        });
+      }
+
+      drawPanelChrome(
+        panel,
+        morphT < 0.01 ? "z-plane grid" : morphT > 0.99 ? "Colored range plane + warped grid" : "Morphing grid over colored range",
+        `morph t = ${morphT.toFixed(2)}    cyan: mapped vertical z-lines    magenta: mapped horizontal z-lines`
+      );
+    }
+
+    function clearCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, "#02030b");
+      bg.addColorStop(0.5, "#060817");
+      bg.addColorStop(1, "#02030b");
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function render() {
+      resizeCanvas();
+
+      state.evalUsedContinuation = false;
+
+      qualityLabel.textContent = Number.parseFloat(qualityRange.value).toFixed(2);
+      morphLabel.textContent = Number.parseFloat(morphRange.value).toFixed(2);
+
+      clearCanvas();
+
+      const view = getView();
+      const panels = getPanels();
+      state.lastPanels = panels;
+
+      let stats = { valid: 0, invalid: 0 };
+
+      if (state.compiled) {
+        stats = renderDomainPanel(panels.left, view);
+      }
+
+      drawInputAxes(panels.left, view);
+      drawPathOnInput(panels.left, view);
+
+      drawPanelChrome(
+        panels.left,
+        "Domain coloring in the z-plane",
+        "Color at each z represents f(z): hue = argument, brightness/bands = magnitude"
+      );
+
+      if (panels.split && panels.right) {
+        renderOutputPanel(panels.right, view);
+      }
+
+      const total = stats.valid + stats.invalid;
+      const validRatio = total > 0 ? stats.valid / total : 0;
+
+      if (state.lastError) {
+        setStatus("bad", "Parse error");
+      } else if (validRatio < 0.05) {
+        setStatus("bad", "Mostly undefined here");
+      } else if (continuationToggle.checked && state.evalUsedContinuation) {
+        setStatus("good", "Rendered with known continuation");
+      } else if (continuationToggle.checked && !state.evalUsedContinuation) {
+        setStatus("warn", "Rendered directly; no continuation hook used");
+      } else {
+        setStatus("warn", "Direct-definition mode");
+      }
+    }
+
+    function scheduleRender() {
+      state.needsRender = true;
+
+      if (state.animationId) return;
+
+      state.animationId = requestAnimationFrame(() => {
+        state.animationId = 0;
+
+        if (state.needsRender) {
+          state.needsRender = false;
+          render();
+        }
+      });
+    }
+
+    function formatComplex(z, digits = 5) {
+      z = toComplex(z);
+
+      if (!isFiniteComplex(z)) return "undefined";
+
+      const re = Math.abs(z.re) < 1e-12 ? 0 : z.re;
+      const im = Math.abs(z.im) < 1e-12 ? 0 : z.im;
+
+      const reStr = re.toFixed(digits).replace(/\.?0+$/, "");
+      const imStr = Math.abs(im).toFixed(digits).replace(/\.?0+$/, "");
+      const sign = im >= 0 ? "+" : "-";
+
+      return `${reStr} ${sign} ${imStr}i`;
+    }
+
+    function clientToCanvasPoint(evt) {
+      const rect = canvas.getBoundingClientRect();
+
+      return {
+        x: (evt.clientX - rect.left) * (canvas.width / rect.width),
+        y: (evt.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function updateHover(evt) {
+      const p = clientToCanvasPoint(evt);
+      const panels = state.lastPanels || getPanels();
+      const view = getView();
+
+      if (
+        p.x >= panels.left.x &&
+        p.x <= panels.left.x + panels.left.w &&
+        p.y >= panels.left.y &&
+        p.y <= panels.left.y + panels.left.h
+      ) {
+        const z = panelPointToComplex(p.x, p.y, panels.left, view);
+        const w = evaluateAt(z);
+
+        const mode =
+          continuationToggle.checked && state.singleEvalUsedContinuation
+            ? "known continuation"
+            : continuationToggle.checked
+              ? "direct evaluation"
+              : "direct-definition only";
+
+        hoverReadout.textContent = `z = ${formatComplex(z)}
+f(z) = ${formatComplex(w)}
+mode = ${mode}`;
+
+        return;
+      }
+
+      if (panels.split && panels.right && state.lastOutputFit) {
+        const w = panelPointToMappedComplex(p.x, p.y, panels.right, state.lastOutputFit);
+
+        hoverReadout.textContent = `range plane
+w ≈ ${formatComplex(w)}
+inverse lookup = not computed`;
+      }
+    }
+
+    function resetView() {
+      centerReInput.value = "0";
+      centerImInput.value = "0";
+      spanInput.value = "4";
+      scheduleRender();
+    }
+
+    function exportPng() {
+      const link = document.createElement("a");
+      const safeName = state.expression
+        .replace(/[^a-z0-9_\-]+/gi, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 60) || "complex_map";
+
+      link.download = `${safeName}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function zoomAtCanvasPoint(p, zoomFactor) {
+      const panels = state.lastPanels || getPanels();
+      const panel = panels.left;
+
+      const view = getView();
+
+      const before = panelPointToComplex(p.x, p.y, panel, view);
+      const newSpan = Math.max(0.02, view.span * zoomFactor);
+
+      spanInput.value = newSpan.toFixed(8);
+
+      const newView = getView();
+      const after = panelPointToComplex(p.x, p.y, panel, newView);
+
+      centerReInput.value = (newView.centerRe + before.re - after.re).toFixed(8);
+      centerImInput.value = (newView.centerIm + before.im - after.im).toFixed(8);
+    }
+
+    renderBtn.addEventListener("click", () => {
+      compileExpression();
+      scheduleRender();
+    });
+
+    formulaInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        compileExpression();
+        scheduleRender();
+      }
+    });
+
+    [
+      continuationToggle,
+      viewMode,
+      colorMode,
+      centerReInput,
+      centerImInput,
+      spanInput,
+      gridSpacingInput,
+      contoursToggle,
+      rangeColorToggle,
+      axesToggle,
+      qualityRange,
+      morphRange,
+      pathType,
+      pathReInput,
+      pathImInput,
+      pathRadiusInput,
+      pathAngleInput,
+      pathSamplesInput
+    ].forEach(element => {
+      element.addEventListener("input", scheduleRender);
+      element.addEventListener("change", scheduleRender);
+    });
+
+    resetViewBtn.addEventListener("click", resetView);
+    exportBtn.addEventListener("click", exportPng);
+
+    document.querySelectorAll(".preset").forEach(button => {
+      button.addEventListener("click", () => {
+        formulaInput.value = button.dataset.expr;
+        compileExpression();
+        scheduleRender();
+      });
+    });
+
+    stage.addEventListener("mousemove", event => {
+      updateHover(event);
+
+      if (!state.isDragging) return;
+
+      const p = clientToCanvasPoint(event);
+      const panels = state.lastPanels || getPanels();
+      const panel = panels.left;
+
+      const dx = p.x - state.lastMouseX;
+      const dy = p.y - state.lastMouseY;
+
+      const view = getView();
+      const aspect = panel.w / panel.h;
+
+      const deltaRe = -(dx / panel.w) * 2 * view.span;
+      const deltaIm = +(dy / panel.h) * 2 * (view.span / aspect);
+
+      centerReInput.value = (view.centerRe + deltaRe).toFixed(8);
+      centerImInput.value = (view.centerIm + deltaIm).toFixed(8);
+
+      state.lastMouseX = p.x;
+      state.lastMouseY = p.y;
+
+      scheduleRender();
+    });
+
+    stage.addEventListener("mousedown", event => {
+      const p = clientToCanvasPoint(event);
+      const panels = state.lastPanels || getPanels();
+
+      if (
+        p.x < panels.left.x ||
+        p.x > panels.left.x + panels.left.w ||
+        p.y < panels.left.y ||
+        p.y > panels.left.y + panels.left.h
+      ) {
+        return;
+      }
+
+      state.isDragging = true;
+      state.lastMouseX = p.x;
+      state.lastMouseY = p.y;
+      canvas.style.cursor = "grabbing";
+    });
+
+    window.addEventListener("mouseup", () => {
+      state.isDragging = false;
+      canvas.style.cursor = "crosshair";
+    });
+
+    stage.addEventListener("mouseleave", () => {
+      state.isDragging = false;
+      canvas.style.cursor = "crosshair";
+    });
+
+    stage.addEventListener("wheel", event => {
+      event.preventDefault();
+
+      const p = clientToCanvasPoint(event);
+      const panels = state.lastPanels || getPanels();
+
+      if (
+        p.x < panels.left.x ||
+        p.x > panels.left.x + panels.left.w ||
+        p.y < panels.left.y ||
+        p.y > panels.left.y + panels.left.h
+      ) {
+        return;
+      }
+
+      const factor = event.deltaY < 0 ? 0.86 : 1.16;
+      zoomAtCanvasPoint(p, factor);
+      scheduleRender();
+    }, { passive: false });
+
+    window.addEventListener("resize", scheduleRender);
+
+    function animationLoop(time) {
+      if (animateToggle.checked) {
+        const t = 0.5 + 0.5 * Math.sin(time * 0.0011);
+        morphRange.value = t.toFixed(2);
+        morphLabel.textContent = t.toFixed(2);
+        scheduleRender();
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    compileExpression();
+    resizeCanvas();
+    render();
+    requestAnimationFrame(animationLoop);
+  </script>
+</body>
+</html>
